@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Report de Melhorias - Origami</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', Calibri, 'Aptos', Arial, sans-serif;
+    background: linear-gradient(135deg, #064a27 0%, #0B6B3A 30%, #0e7e45 60%, #11944f 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 16px;
+    overflow-x: hidden;
+  }
+
+  /* ── TOOLBAR ── */
+  .toolbar {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+    z-index: 100;
+    width: 100%;
+    max-width: 1200px;
+  }
+
+  .toolbar button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 22px;
+    border: none;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.2);
+  }
+
+  .toolbar button:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.3); }
+  .toolbar button:active { transform: translateY(0); }
+  .toolbar button:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+  .btn-pdf   { background: linear-gradient(135deg, #c0392b, #e74c3c); color: #fff; }
+  .btn-email { background: linear-gradient(135deg, #d97a00, #F28C00); color: #fff; }
+
+  /* ── PAGE NAVIGATION ── */
+  .page-nav {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+    justify-content: center;
+    width: 100%;
+    max-width: 1200px;
+  }
+
+  .page-btn {
+    padding: 8px 28px;
+    border: 2px solid rgba(255,255,255,0.4);
+    border-radius: 30px;
+    background: rgba(255,255,255,0.1);
+    color: rgba(255,255,255,0.7);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.25s;
+    backdrop-filter: blur(4px);
+  }
+
+  .page-btn.active {
+    background: #F28C00;
+    border-color: #F28C00;
+    color: #fff;
+    box-shadow: 0 4px 16px rgba(242,140,0,0.4);
+  }
+
+  .page-btn:hover:not(.active) {
+    background: rgba(255,255,255,0.2);
+    border-color: rgba(255,255,255,0.6);
+    color: #fff;
+  }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: rgba(0,0,0,0.85);
+    color: #fff;
+    padding: 12px 28px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    z-index: 9999;
+    opacity: 0;
+    transition: transform 0.4s ease, opacity 0.4s ease;
+    pointer-events: none;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+  /* ── SLIDE ── */
+  .slide {
+    width: 100%;
+    max-width: 1200px;
+    background: linear-gradient(155deg, #053d20 0%, #0B6B3A 20%, #0d7a42 45%, #0B6B3A 70%, #074e2b 100%);
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 8px 50px rgba(0,0,0,0.4), 0 0 60px rgba(11,107,58,0.3);
+    display: none;
+    flex-direction: column;
+    border-radius: 12px;
+    padding-bottom: 14px;
+  }
+
+  .slide.active { display: flex; }
+
+  .slide-clone-pdf {
+    position: fixed !important;
+    left: -9999px !important;
+    top: 0 !important;
+    width: 1200px !important;
+    max-width: 1200px !important;
+    overflow: visible !important;
+    height: auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    border-radius: 12px;
+    padding-bottom: 14px;
+    background: linear-gradient(155deg, #053d20 0%, #0B6B3A 20%, #0d7a42 45%, #0B6B3A 70%, #074e2b 100%);
+    z-index: -1;
+  }
+
+  .slide::before {
+    content: '';
+    position: absolute;
+    top: -150px; right: -100px;
+    width: 350px; height: 350px;
+    background: radial-gradient(circle, rgba(242,140,0,0.12) 0%, transparent 65%);
+    border-radius: 50%;
+    pointer-events: none; z-index: 0;
+  }
+
+  .slide::after {
+    content: '';
+    position: absolute;
+    bottom: -100px; left: -100px;
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(17,148,79,0.2) 0%, transparent 65%);
+    border-radius: 50%;
+    pointer-events: none; z-index: 0;
+  }
+
+  .slide > * { position: relative; z-index: 1; }
+
+  /* ── HEADER ── */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 32px 0 32px;
+    flex-shrink: 0;
+  }
+
+  .logo-left { height: 56px; width: auto; object-fit: contain; flex-shrink: 0; }
+
+  .header-title { text-align: center; flex: 1; padding: 0 12px; min-width: 0; }
+
+  .header-title h1 {
+    font-size: clamp(17px, 2.3vw, 28px);
+    font-weight: 700;
+    color: #ffffff;
+    letter-spacing: 0.5px;
+    line-height: 1.15;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+
+  .header-title h1 span.accent { color: #F28C00; }
+
+  .page-indicator {
+    font-size: 11px;
+    color: rgba(255,255,255,0.5);
+    margin-top: 4px;
+    letter-spacing: 0.5px;
+  }
+
+  .logo-right { height: 46px; width: auto; object-fit: contain; flex-shrink: 0; }
+
+  /* ── DIVIDER ── */
+  .divider-bar {
+    height: 4px;
+    background: linear-gradient(90deg, rgba(255,255,255,0.1) 0%, #F28C00 30%, #ffb347 50%, #F28C00 70%, rgba(255,255,255,0.1) 100%);
+    margin: 12px 32px 0 32px;
+    border-radius: 3px;
+    flex-shrink: 0;
+    box-shadow: 0 1px 10px rgba(242,140,0,0.3);
+  }
+
+  /* ── ID ROW ── */
+  .id-row {
+    display: flex;
+    gap: 10px;
+    padding: 12px 32px 0 32px;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+
+  .id-field {
+    flex: 1 1 200px;
+    display: flex;
+    align-items: center;
+    border: 1.5px solid rgba(242,140,0,0.3);
+    border-radius: 10px;
+    background: rgba(255,255,255,0.92);
+    padding: 10px 16px;
+    font-size: 13px;
+    transition: border-color 0.3s, box-shadow 0.3s;
+    min-height: 46px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+  }
+
+  .id-field:focus-within {
+    border-color: #F28C00;
+    box-shadow: 0 2px 16px rgba(242,140,0,0.25), 0 0 0 3px rgba(242,140,0,0.1);
+  }
+
+  .id-field .label { font-weight: 700; color: #c97300; white-space: nowrap; margin-right: 8px; font-size: 13px; }
+
+  /* ── CAMPO DE VALOR NOS ID-FIELDS ── */
+  .id-field .value {
+    flex: 1;
+    color: #111111;           /* preto forte */
+    font-style: normal;       /* sem itálico */
+    font-weight: 600;         /* semi-bold para destacar */
+    font-size: 13px;
+    outline: none;
+    border: none;
+    background: transparent;
+    min-width: 0;
+  }
+
+  /* placeholder continua cinza/itálico */
+  .id-field .value:empty::before {
+    content: attr(data-placeholder);
+    color: #aaaaaa;
+    font-style: italic;
+    font-weight: 400;
+    pointer-events: none;
+  }
+
+  /* ── GRID ── */
+  .grid-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    padding: 14px 32px 0 32px;
+  }
+
+  /* ── BLOCK ── */
+  .block {
+    border: 1.5px solid rgba(242,140,0,0.3);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: rgba(255,255,255,0.92);
+    transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+  }
+
+  .block:hover { transform: translateY(-1px); box-shadow: 0 6px 24px rgba(242,140,0,0.2); }
+
+  .block-header {
+    background: linear-gradient(135deg, #d97a00 0%, #F28C00 50%, #ffa733 100%);
+    border-bottom: 2px solid #c97300;
+    padding: 7px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .block-header .emoji { font-size: 15px; flex-shrink: 0; }
+
+  .block-header h2 {
+    font-size: 13px;
+    font-weight: 700;
+    color: #ffffff;
+    letter-spacing: 0.3px;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.15);
+    flex: 1;
+  }
+
+  /* ── BLOCK BODY ── */
+  .block-body {
+    padding: 10px 14px 10px 14px;
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+  }
+
+  /* ── ÁREA EDITÁVEL PRINCIPAL ── */
+  .editable-area {
+    width: 100%;
+    min-height: 110px;
+    font-size: 13px;              /* ligeiramente maior */
+    color: #111111;               /* preto forte */
+    font-style: normal;           /* sem itálico */
+    font-weight: 500;             /* médio para boa leitura */
+    line-height: 1.65;
+    outline: none;
+    cursor: text;
+    border: 1.5px dashed #e0e0e0;
+    border-radius: 8px;
+    padding: 8px 10px;
+    transition: border-color 0.2s, background 0.2s;
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  .editable-area:focus {
+    color: #111111;
+    font-style: normal;
+    border-color: #F28C00;
+    background: #fffdf8;
+    box-shadow: 0 0 0 3px rgba(242,140,0,0.08);
+  }
+
+  .editable-area:empty::before {
+    content: attr(data-placeholder);
+    color: #aaaaaa;
+    font-style: italic;
+    font-weight: 400;
+    pointer-events: none;
+  }
+
+  /* ── BLOCK BODY SIMPLES ── */
+  .block-body-simple {
+    padding: 10px 14px 12px 14px;
+    background: #ffffff;
+    flex: 1;
+  }
+
+  .block-body-simple [contenteditable] {
+    width: 100%;
+    min-height: 110px;
+    font-size: 13px;              /* ligeiramente maior */
+    color: #111111;               /* preto forte */
+    font-style: normal;           /* sem itálico */
+    font-weight: 500;             /* médio para boa leitura */
+    line-height: 1.65;
+    outline: none;
+    cursor: text;
+    border: 1.5px dashed #e0e0e0;
+    border-radius: 8px;
+    padding: 8px 10px;
+    transition: border-color 0.2s;
+    display: block;
+  }
+
+  .block-body-simple [contenteditable]:focus {
+    color: #111111;
+    font-style: normal;
+    border-color: #F28C00;
+    background: #fffdf8;
+    box-shadow: 0 0 0 3px rgba(242,140,0,0.08);
+  }
+
+  .block-body-simple [contenteditable]:empty::before {
+    content: attr(data-placeholder);
+    color: #aaaaaa;
+    font-style: italic;
+    font-weight: 400;
+  }
+
+  /* ── PREVIEW DE ANEXOS ── */
+  .attachments-preview {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-height: 0;
+  }
+
+  .attachment-item {
+    position: relative;
+    border: 1.5px solid #e8e8e8;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #f5f5f5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: box-shadow 0.2s;
+  }
+
+  .attachment-item:hover { box-shadow: 0 3px 12px rgba(0,0,0,0.15); }
+
+  .attachment-item img {
+    max-width: 140px;
+    max-height: 100px;
+    object-fit: cover;
+    display: block;
+    border-radius: 6px;
+  }
+
+  .attachment-item .pdf-icon {
+    width: 80px;
+    height: 70px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 8px;
+  }
+
+  .attachment-item .pdf-icon span:first-child { font-size: 28px; }
+
+  .attachment-item .pdf-name {
+    font-size: 10px;
+    color: #555;
+    text-align: center;
+    max-width: 80px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 0 4px;
+  }
+
+  .attachment-item .remove-btn {
+    position: absolute;
+    top: 3px; right: 3px;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: rgba(200,0,0,0.8);
+    color: #fff;
+    border: none;
+    font-size: 11px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .attachment-item:hover .remove-btn { opacity: 1; }
+
+  /* ── WIDE BLOCKS ── */
+  .block.wide { grid-column: 1 / -1; }
+
+  /* ── FOOTER ── */
+  .footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 32px 0 32px;
+    flex-shrink: 0;
+    border-top: 1px solid rgba(255,255,255,0.1);
+    margin-top: 10px;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .footer-left { font-size: 11px; color: rgba(255,255,255,0.5); font-style: italic; }
+
+  .footer-right { font-size: 11px; color: rgba(255,255,255,0.5); }
+
+  .footer-right [contenteditable] {
+    display: inline;
+    outline: none;
+    border-bottom: 1px dashed rgba(255,255,255,0.3);
+    padding: 0 4px;
+    min-width: 60px;
+    color: rgba(255,255,255,0.85);   /* mais visível no footer escuro */
+    font-weight: 600;
+  }
+
+  .footer-right [contenteditable]:focus { color: #ffffff; border-bottom-color: #F28C00; }
+
+  /* ── DRAG OVER ── */
+  .editable-area.drag-over {
+    border-color: #F28C00;
+    background: #fff8ee;
+    box-shadow: 0 0 0 3px rgba(242,140,0,0.15);
+  }
+
+  /* ── RESPONSIVO ── */
+  @media (max-width: 700px) {
+    body { padding: 10px; }
+    .header { padding: 12px 16px 0 16px; }
+    .logo-left { height: 40px; }
+    .logo-right { height: 34px; }
+    .divider-bar { margin: 8px 16px 0 16px; }
+    .id-row { padding: 8px 16px 0 16px; flex-direction: column; gap: 8px; }
+    .grid-container { grid-template-columns: 1fr; padding: 8px 16px 0 16px; gap: 10px; }
+    .block.wide { grid-column: 1; }
+    .footer { padding: 8px 16px 0 16px; }
+    .toolbar button { padding: 8px 16px; font-size: 13px; }
+  }
+
+  /* ── PRINT ── */
+  @media print {
+    .toolbar, .toast, .page-nav { display: none !important; }
+    body { background: #0B6B3A; padding: 0; }
+    .slide { box-shadow: none; border-radius: 0; max-width: 100%; display: flex !important; margin-bottom: 20px; }
+  }
+
+  /* Scrollbar */
+  .editable-area::-webkit-scrollbar,
+  .block-body-simple [contenteditable]::-webkit-scrollbar { width: 4px; }
+  .editable-area::-webkit-scrollbar-thumb,
+  .block-body-simple [contenteditable]::-webkit-scrollbar-thumb { background: #ddd; border-radius: 4px; }
+  .editable-area::-webkit-scrollbar-thumb:hover,
+  .block-body-simple [contenteditable]::-webkit-scrollbar-thumb:hover { background: #F28C00; }
+
+  .editable-area img {
+    max-width: 100%;
+    max-height: 200px;
+    border-radius: 6px;
+    margin: 4px 0;
+    display: block;
+  }
+</style>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"
+        crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"
+        crossorigin="anonymous"></script>
+</head>
+<body>
+
+<!-- ═══ TOOLBAR ═══ -->
+<div class="toolbar">
+  <button class="btn-pdf"   id="btn-pdf"   onclick="exportPDF()"   title="Salvar como PDF">📥 Salvar PDF</button>
+  <button class="btn-email" id="btn-email" onclick="sendEmail()"   title="Enviar por E-mail">✉️ Enviar por E-mail</button>
+</div>
+
+<!-- ═══ PAGE NAV ═══ -->
+<div class="page-nav">
+  <button class="page-btn active" onclick="goToPage(1)" id="nav-btn-1">📄 Página 1 — Contexto & Teste</button>
+  <button class="page-btn"        onclick="goToPage(2)" id="nav-btn-2">📄 Página 2 — Resultados & Próximos Passos</button>
+</div>
+
+<!-- ═══ TOAST ═══ -->
+<div class="toast" id="toast"></div>
+
+<!-- ══════════════════════════════════════════
+     SLIDE 1
+     ══════════════════════════════════════════ -->
+<div class="slide active" id="slide-1">
+
+  <div class="header">
+    <svg class="logo-left" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+      <g transform="translate(30, 10) scale(0.7)">
+        <polygon points="100,10 60,80 100,60 140,80"   fill="#ffffff" stroke="rgba(255,255,255,0.3)" stroke-width="1.5"/>
+        <polygon points="60,80 20,120 100,100 100,60"  fill="rgba(255,255,255,0.85)" stroke="rgba(255,255,255,0.3)" stroke-width="1.5"/>
+        <polygon points="140,80 180,50 160,100 100,60" fill="#ffffff" stroke="rgba(255,255,255,0.3)" stroke-width="1.5"/>
+        <polygon points="100,100 60,80 20,120 80,140"  fill="rgba(255,255,255,0.7)" stroke="rgba(255,255,255,0.3)" stroke-width="1.5"/>
+        <polygon points="100,100 160,100 140,140 80,140" fill="rgba(255,255,255,0.9)" stroke="rgba(255,255,255,0.3)" stroke-width="1.5"/>
+        <polygon points="180,50 200,30 170,70 160,100" fill="rgba(255,255,255,0.8)" stroke="rgba(255,255,255,0.2)" stroke-width="1"/>
+      </g>
+      <text x="100" y="185" text-anchor="middle" font-family="'Segoe UI',Calibri,Arial,sans-serif"
+            font-size="38" font-weight="800" fill="#F28C00" letter-spacing="3">ORIGAMI</text>
+    </svg>
+    <div class="header-title">
+      <h1>Report de Melhorias — <span class="accent">ORIGAMI</span></h1>
+      <div class="page-indicator">PÁGINA 1 DE 2 — Contexto, Cias, Data/Local, Como Foi Feito &amp; Resultados Esperados</div>
+    </div>
+    <svg class="logo-right" viewBox="0 0 320 80" xmlns="http://www.w3.org/2000/svg">
+      <text x="0"   y="62" font-family="'Segoe UI',Calibri,Arial,sans-serif" font-size="68" font-weight="900" fill="#ffffff" letter-spacing="-2">MRV</text>
+      <text x="182" y="62" font-family="'Segoe UI',Calibri,Arial,sans-serif" font-size="50" font-weight="400" fill="#F28C00">&amp;</text>
+      <text x="218" y="62" font-family="'Segoe UI',Calibri,Arial,sans-serif" font-size="60" font-weight="800" fill="#F28C00">Co</text>
+    </svg>
+  </div>
+
+  <div class="divider-bar"></div>
+
+  <div class="id-row">
+    <div class="id-field">
+      <span class="label">👥 Grupo:</span>
+      <div class="value" contenteditable="true" data-placeholder="Nome do grupo"></div>
+    </div>
+    <div class="id-field">
+      <span class="label">⚡ Ação:</span>
+      <div class="value" contenteditable="true" data-placeholder="Descrição da ação"></div>
+    </div>
+    <div class="id-field">
+      <span class="label">👤 Responsável:</span>
+      <div class="value" contenteditable="true" data-placeholder="Nome do responsável"></div>
+    </div>
+  </div>
+
+  <div class="grid-container">
+
+    <div class="block">
+      <div class="block-header">
+        <span class="emoji">🎯</span>
+        <h2>Contexto e Objetivo</h2>
+      </div>
+      <div class="block-body-simple">
+        <div contenteditable="true" data-placeholder="Descreva o contexto do problema/oportunidade e o objetivo desta melhoria…"></div>
+      </div>
+    </div>
+
+    <div class="block">
+      <div class="block-header">
+        <span class="emoji">📍</span>
+        <h2>Data e Local do Teste</h2>
+      </div>
+      <div class="block-body-simple">
+        <div contenteditable="true" data-placeholder="Quando e onde o teste foi realizado? (data, obra, setor, cidade…)"></div>
+      </div>
+    </div>
+
+    <div class="block wide" id="block-como">
+      <div class="block-header">
+        <span class="emoji">🔧</span>
+        <h2>Como Foi Feito</h2>
+      </div>
+      <div class="block-body">
+        <div class="editable-area" contenteditable="true"
+             data-placeholder="Procedimento adotado, condições do teste, tamanho da amostra, recursos utilizados… (cole imagens aqui com Ctrl+V)"
+             data-block="como"
+             onpaste="handlePaste(event,this)"
+             ondragover="handleDragOver(event,this)"
+             ondragleave="handleDragLeave(event,this)"
+             ondrop="handleDrop(event,this)"></div>
+        <div class="attachments-preview" id="preview-como"></div>
+      </div>
+    </div>
+
+    <div class="block wide" id="block-esperados">
+      <div class="block-header">
+        <span class="emoji">📊</span>
+        <h2>Resultados Esperados</h2>
+      </div>
+      <div class="block-body">
+        <div class="editable-area" contenteditable="true"
+             data-placeholder="Critérios de sucesso definidos previamente (metas, KPIs, benchmarks…) (cole imagens aqui com Ctrl+V)"
+             data-block="esperados"
+             onpaste="handlePaste(event,this)"
+             ondragover="handleDragOver(event,this)"
+             ondragleave="handleDragLeave(event,this)"
+             ondrop="handleDrop(event,this)"></div>
+        <div class="attachments-preview" id="preview-esperados"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="footer">
+    <div class="footer-left">📄 Documento confidencial — Uso interno MRV&amp;Co / Origami</div>
+    <div class="footer-right">
+      📅 Data: <span contenteditable="true">__/__/____</span> &nbsp;|&nbsp;
+      🔖 Versão: <span contenteditable="true">1.0</span> &nbsp;|&nbsp; Pág. 1/2
+    </div>
+  </div>
+
+</div><!-- /slide-1 -->
+
+
+<!-- ══════════════════════════════════════════
+     SLIDE 2
+     ══════════════════════════════════════════ -->
+<div class="slide" id="slide-2">
+
+  <div class="header">
+    <svg class="logo-left" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+      <g transform="translate(30, 10) scale(0.7)">
+        <polygon points="100,10 60,80 100,60 140,80"   fill="#ffffff" stroke="rgba(255,255,255,0.3)" stroke-width="1.5"/>
+        <polygon points="60,80 20,120 100,100 100,60"  fill="rgba(255,255,255,0.85)" stroke="rgba(255,255,255,0.3)" stroke-width="1.5"/>
+        <polygon points="140,80 180,50 160,100 100,60" fill="#ffffff" stroke="rgba(255,255,255,0.3)" stroke-width="1.5"/>
+        <polygon points="100,100 60,80 20,120 80,140"  fill="rgba(255,255,255,0.7)" stroke="rgba(255,255,255,0.3)" stroke-width="1.5"/>
+        <polygon points="100,100 160,100 140,140 80,140" fill="rgba(255,255,255,0.9)" stroke="rgba(255,255,255,0.3)" stroke-width="1.5"/>
+        <polygon points="180,50 200,30 170,70 160,100" fill="rgba(255,255,255,0.8)" stroke="rgba(255,255,255,0.2)" stroke-width="1"/>
+      </g>
+      <text x="100" y="185" text-anchor="middle" font-family="'Segoe UI',Calibri,Arial,sans-serif"
+            font-size="38" font-weight="800" fill="#F28C00" letter-spacing="3">ORIGAMI</text>
+    </svg>
+    <div class="header-title">
+      <h1>Report de Melhorias — <span class="accent">ORIGAMI</span></h1>
+      <div class="page-indicator">PÁGINA 2 DE 2 — Resultados Obtidos, Análise, Potencial Ganho &amp; Próximos Passos</div>
+    </div>
+    <svg class="logo-right" viewBox="0 0 320 80" xmlns="http://www.w3.org/2000/svg">
+      <text x="0"   y="62" font-family="'Segoe UI',Calibri,Arial,sans-serif" font-size="68" font-weight="900" fill="#ffffff" letter-spacing="-2">MRV</text>
+      <text x="182" y="62" font-family="'Segoe UI',Calibri,Arial,sans-serif" font-size="50" font-weight="400" fill="#F28C00">&amp;</text>
+      <text x="218" y="62" font-family="'Segoe UI',Calibri,Arial,sans-serif" font-size="60" font-weight="800" fill="#F28C00">Co</text>
+    </svg>
+  </div>
+
+  <div class="divider-bar"></div>
+
+  <div class="grid-container">
+
+    <div class="block wide" id="block-obtidos">
+      <div class="block-header">
+        <span class="emoji">✅</span>
+        <h2>Resultados Obtidos</h2>
+      </div>
+      <div class="block-body">
+        <div class="editable-area" contenteditable="true"
+             data-placeholder="O que aconteceu? Dados coletados, evidências, fotos, medições… (cole imagens aqui com Ctrl+V)"
+             data-block="obtidos"
+             onpaste="handlePaste(event,this)"
+             ondragover="handleDragOver(event,this)"
+             ondragleave="handleDragLeave(event,this)"
+             ondrop="handleDrop(event,this)"></div>
+        <div class="attachments-preview" id="preview-obtidos"></div>
+      </div>
+    </div>
+
+    <div class="block wide" id="block-analise">
+      <div class="block-header">
+        <span class="emoji">💡</span>
+        <h2>Análise e Lições Aprendidas</h2>
+      </div>
+      <div class="block-body">
+        <div class="editable-area" contenteditable="true"
+             data-placeholder="Insights, causas-raiz identificadas, o que funcionou, o que não funcionou… (cole imagens aqui com Ctrl+V)"
+             data-block="analise"
+             onpaste="handlePaste(event,this)"
+             ondragover="handleDragOver(event,this)"
+             ondragleave="handleDragLeave(event,this)"
+             ondrop="handleDrop(event,this)"></div>
+        <div class="attachments-preview" id="preview-analise"></div>
+      </div>
+    </div>
+
+    <div class="block wide" id="block-ganho">
+      <div class="block-header">
+        <span class="emoji">🚀</span>
+        <h2>Potencial Ganho</h2>
+      </div>
+      <div class="block-body">
+        <div class="editable-area" contenteditable="true"
+             data-placeholder="Ex.: Economia de R$… / Redução de X horas / Melhoria de Y% na produtividade… (cole imagens aqui com Ctrl+V)"
+             data-block="ganho"
+             onpaste="handlePaste(event,this)"
+             ondragover="handleDragOver(event,this)"
+             ondragleave="handleDragLeave(event,this)"
+             ondrop="handleDrop(event,this)"></div>
+        <div class="attachments-preview" id="preview-ganho"></div>
+      </div>
+    </div>
+
+    <div class="block wide" id="block-proximos">
+      <div class="block-header">
+        <span class="emoji">🗺️</span>
+        <h2>Próximos Passos</h2>
+      </div>
+      <div class="block-body">
+        <div class="editable-area" contenteditable="true"
+             data-placeholder="Ações futuras, responsáveis, prazos, escalonamento, plano de implementação… (cole imagens aqui com Ctrl+V)"
+             data-block="proximos"
+             onpaste="handlePaste(event,this)"
+             ondragover="handleDragOver(event,this)"
+             ondragleave="handleDragLeave(event,this)"
+             ondrop="handleDrop(event,this)"></div>
+        <div class="attachments-preview" id="preview-proximos"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="footer">
+    <div class="footer-left">📄 Documento confidencial — Uso interno MRV&amp;Co / Origami</div>
+    <div class="footer-right">
+      📅 Data: <span contenteditable="true">__/__/____</span> &nbsp;|&nbsp;
+      🔖 Versão: <span contenteditable="true">1.0</span> &nbsp;|&nbsp; Pág. 2/2
+    </div>
+  </div>
+
+</div><!-- /slide-2 -->
+
+
+<script>
+// ═══════════════════════════════════════════
+//  NAVEGAÇÃO ENTRE PÁGINAS
+// ═══════════════════════════════════════════
+let currentPage = 1;
+
+function goToPage(n) {
+  document.querySelectorAll('.slide').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.page-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('slide-' + n).classList.add('active');
+  document.getElementById('nav-btn-' + n).classList.add('active');
+  currentPage = n;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ═══════════════════════════════════════════
+//  TOAST
+// ═══════════════════════════════════════════
+let toastTimer = null;
+function showToast(msg, duration) {
+  duration = duration || 3000;
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function() { t.classList.remove('show'); }, duration);
+}
+
+// ═══════════════════════════════════════════
+//  NOME DO ARQUIVO
+// ═══════════════════════════════════════════
+function getFileName() {
+  const grupo = (document.querySelector('#slide-1 .id-field:nth-child(1) .value') || {}).innerText || '';
+  const acao  = (document.querySelector('#slide-1 .id-field:nth-child(2) .value') || {}).innerText || '';
+  const base  = [grupo.trim(), acao.trim()].filter(Boolean).join(' - ') || 'Report_Melhorias_Origami';
+  return base.replace(/[^a-zA-Z0-9À-ÿ _\-]/g, '').replace(/\s+/g, '_');
+}
+
+// ═══════════════════════════════════════════
+//  CAPTURA DE SLIDE — via clone no body
+// ═══════════════════════════════════════════
+function captureSlide(slideId) {
+  return new Promise(function(resolve, reject) {
+    var original = document.getElementById(slideId);
+    var clone = original.cloneNode(true);
+
+    clone.style.cssText = [
+      'position:fixed',
+      'left:-9999px',
+      'top:0',
+      'width:1200px',
+      'max-width:1200px',
+      'display:flex',
+      'flex-direction:column',
+      'overflow:visible',
+      'height:auto',
+      'border-radius:12px',
+      'padding-bottom:14px',
+      'background:linear-gradient(155deg,#053d20 0%,#0B6B3A 20%,#0d7a42 45%,#0B6B3A 70%,#074e2b 100%)',
+      'z-index:-9999',
+      'pointer-events:none'
+    ].join(';');
+
+    clone.querySelectorAll('.remove-btn').forEach(function(b){ b.style.display='none'; });
+
+    document.body.appendChild(clone);
+
+    requestAnimationFrame(function() {
+      requestAnimationFrame(function() {
+        setTimeout(function() {
+          html2canvas(clone, {
+            scale          : 2,
+            useCORS        : true,
+            allowTaint     : true,
+            backgroundColor: null,
+            logging        : false,
+            imageTimeout   : 15000,
+            width          : 1200,
+            height         : clone.scrollHeight,
+            scrollX        : 0,
+            scrollY        : 0
+          }).then(function(canvas) {
+            document.body.removeChild(clone);
+            resolve(canvas);
+          }).catch(function(err) {
+            document.body.removeChild(clone);
+            reject(err);
+          });
+        }, 300);
+      });
+    });
+  });
+}
+
+// ═══════════════════════════════════════════
+//  SALVAR PDF (ambas as páginas)
+// ═══════════════════════════════════════════
+function exportPDF() {
+  var btn = document.getElementById('btn-pdf');
+  btn.disabled = true;
+  showToast('⏳ Gerando PDF com 2 páginas…', 30000);
+
+  captureSlide('slide-1').then(function(canvas1) {
+    return captureSlide('slide-2').then(function(canvas2) {
+      return [canvas1, canvas2];
+    });
+  }).then(function(canvases) {
+    var canvas1 = canvases[0];
+    var canvas2 = canvases[1];
+
+    var img1 = canvas1.toDataURL('image/jpeg', 0.95);
+    var img2 = canvas2.toDataURL('image/jpeg', 0.95);
+
+    var w1 = canvas1.width  / 2;
+    var h1 = canvas1.height / 2;
+    var w2 = canvas2.width  / 2;
+    var h2 = canvas2.height / 2;
+
+    var jsPDF = window.jspdf.jsPDF;
+    var pdf = new jsPDF({
+      orientation: w1 >= h1 ? 'landscape' : 'portrait',
+      unit        : 'px',
+      format      : [w1, h1],
+      hotfixes    : ['px_scaling']
+    });
+
+    pdf.addImage(img1, 'JPEG', 0, 0, w1, h1);
+    pdf.addPage([w2, h2], w2 >= h2 ? 'landscape' : 'portrait');
+    pdf.addImage(img2, 'JPEG', 0, 0, w2, h2);
+
+    pdf.save(getFileName() + '.pdf');
+    showToast('✅ PDF com 2 páginas salvo!');
+    btn.disabled = false;
+
+  }).catch(function(err) {
+    console.error('Erro ao gerar PDF:', err);
+    showToast('⚠️ Usando impressão do navegador como alternativa…', 4000);
+    btn.disabled = false;
+    setTimeout(function() { window.print(); }, 500);
+  });
+}
+
+// ═══════════════════════════════════════════
+//  ENVIAR POR E-MAIL
+// ═══════════════════════════════════════════
+function sendEmail() {
+  var grupo = ((document.querySelector('#slide-1 .id-field:nth-child(1) .value') || {}).innerText || '').trim() || 'Não informado';
+  var acao  = ((document.querySelector('#slide-1 .id-field:nth-child(2) .value') || {}).innerText || '').trim() || 'Não informada';
+  var resp  = ((document.querySelector('#slide-1 .id-field:nth-child(3) .value') || {}).innerText || '').trim() || 'Não informado';
+
+  var campos = [
+    { label: 'Contexto e Objetivo',   sel: '#slide-1 .block:nth-child(1) [contenteditable]' },
+    { label: 'Data e Local do Teste', sel: '#slide-1 .block:nth-child(2) [contenteditable]' },
+    { label: 'Como Foi Feito',        sel: '#block-como .editable-area' },
+    { label: 'Resultados Esperados',  sel: '#block-esperados .editable-area' },
+    { label: 'Resultados Obtidos',    sel: '#block-obtidos .editable-area' },
+    { label: 'Análise e Lições',      sel: '#block-analise .editable-area' },
+    { label: 'Potencial Ganho',       sel: '#block-ganho .editable-area' },
+    { label: 'Próximos Passos',       sel: '#block-proximos .editable-area' }
+  ];
+
+  var corpo = '';
+  campos.forEach(function(c) {
+    var el  = document.querySelector(c.sel);
+    var txt = el ? (el.innerText.trim() || '(vazio)') : '(vazio)';
+    corpo += '\n\u25b8 ' + c.label + '\n' + txt + '\n';
+  });
+
+  var assunto = encodeURIComponent('Report de Melhorias Origami \u2014 ' + grupo + ' \u2014 ' + acao);
+  var bodyText = encodeURIComponent(
+    'REPORT DE MELHORIAS \u2014 ORIGAMI\n' +
+    '\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\n' +
+    'Grupo: ' + grupo + '\nA\u00e7\u00e3o: ' + acao + '\nRespons\u00e1vel: ' + resp + '\n' +
+    '\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\n' +
+    corpo +
+    '\n\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\n' +
+    'Documento gerado pelo sistema Origami \u2014 MRV&Co'
+  );
+
+  var mailtoUrl = 'mailto:?subject=' + assunto + '&body=' + bodyText;
+  location.href = mailtoUrl;
+  showToast('\ud83d\udce7 Cliente de e-mail aberto!');
+}
+
+// ═══════════════════════════════════════════
+//  COLAR IMAGEM (Ctrl+V)
+// ═══════════════════════════════════════════
+function handlePaste(e, el) {
+  var items = e.clipboardData && e.clipboardData.items;
+  if (!items) return;
+
+  for (var i = 0; i < items.length; i++) {
+    if (items[i].type.startsWith('image/')) {
+      e.preventDefault();
+      (function(item) {
+        var file   = item.getAsFile();
+        var reader = new FileReader();
+        reader.onload = function(ev) {
+          var img         = document.createElement('img');
+          img.src         = ev.target.result;
+          img.style.cssText = 'max-width:100%;max-height:200px;border-radius:6px;margin:4px 0;display:block;';
+
+          var sel = window.getSelection();
+          if (sel && sel.rangeCount) {
+            var range = sel.getRangeAt(0);
+            range.deleteContents();
+            range.insertNode(img);
+            range.setStartAfter(img);
+            range.collapse(true);
+            sel.removeAllRanges();
+            sel.addRange(range);
+          } else {
+            el.appendChild(img);
+          }
+          saveToLocal();
+        };
+        reader.readAsDataURL(file);
+      })(items[i]);
+    }
+  }
+}
+
+// ═══════════════════════════════════════════
+//  DRAG & DROP
+// ═══════════════════════════════════════════
+function handleDragOver(e, el) {
+  e.preventDefault();
+  el.classList.add('drag-over');
+}
+
+function handleDragLeave(e, el) {
+  el.classList.remove('drag-over');
+}
+
+function handleDrop(e, el) {
+  e.preventDefault();
+  el.classList.remove('drag-over');
+
+  var blockId   = el.dataset.block;
+  var previewId = 'preview-' + blockId;
+  var preview   = document.getElementById(previewId);
+  var files     = Array.from(e.dataTransfer.files);
+
+  files.forEach(function(file) {
+    if (file.type.startsWith('image/')) {
+      var reader = new FileReader();
+      reader.onload = function(ev) { addImagePreview(preview, ev.target.result, file.name); };
+      reader.readAsDataURL(file);
+    }
+  });
+
+  saveToLocal();
+}
+
+// ═══════════════════════════════════════════
+//  PREVIEW DE IMAGENS (drop externo)
+// ═══════════════════════════════════════════
+function addImagePreview(container, src, name) {
+  var item = document.createElement('div');
+  item.className    = 'attachment-item';
+  item.dataset.type = 'image';
+  item.dataset.src  = src;
+  item.dataset.name = name || 'imagem';
+
+  var img   = document.createElement('img');
+  img.src   = src;
+  img.alt   = name;
+  img.title = name;
+
+  var removeBtn       = document.createElement('button');
+  removeBtn.className = 'remove-btn';
+  removeBtn.innerHTML = '\u2715';
+  removeBtn.title     = 'Remover';
+  removeBtn.onclick   = function() { item.remove(); saveToLocal(); };
+
+  item.appendChild(img);
+  item.appendChild(removeBtn);
+  container.appendChild(item);
+}
+
+// ═══════════════════════════════════════════
+//  AUTO-SAVE LOCAL
+// ═══════════════════════════════════════════
+var STORAGE_KEY = 'origami_report_v2';
+
+function saveToLocal() {
+  var data = {};
+
+  document.querySelectorAll('[contenteditable]').forEach(function(el, i) {
+    data['field_' + i] = el.innerHTML;
+  });
+
+  document.querySelectorAll('.attachments-preview').forEach(function(preview) {
+    var pid   = preview.id;
+    var items = [];
+    preview.querySelectorAll('.attachment-item').forEach(function(item) {
+      items.push({
+        type: item.dataset.type,
+        src : item.dataset.src  || '',
+        name: item.dataset.name || ''
+      });
+    });
+    data['preview_' + pid] = items;
+  });
+
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch(e) {}
+}
+
+function loadFromLocal() {
+  var raw = localStorage.getItem(STORAGE_KEY);
+  if (!raw) return;
+  try {
+    var data = JSON.parse(raw);
+
+    document.querySelectorAll('[contenteditable]').forEach(function(el, i) {
+      if (data['field_' + i] !== undefined) {
+        el.innerHTML = data['field_' + i];
+        if (el.innerText.trim()) {
+          el.style.color     = '#111111';
+          el.style.fontStyle = 'normal';
+          el.style.fontWeight = '500';
+        }
+      }
+    });
+
+    document.querySelectorAll('.attachments-preview').forEach(function(preview) {
+      var pid   = preview.id;
+      var items = data['preview_' + pid];
+      if (!items) return;
+      items.forEach(function(item) {
+        if (item.type === 'image') addImagePreview(preview, item.src, item.name);
+      });
+    });
+
+  } catch(e) { console.warn('Erro ao carregar dados salvos:', e); }
+}
+
+var saveTimer;
+document.addEventListener('input', function(e) {
+  if (e.target.closest && (e.target.closest('[contenteditable]') || e.target.closest('.editable-area'))) {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveToLocal, 600);
+  }
+});
+
+window.addEventListener('DOMContentLoaded', loadFromLocal);
+</script>
+
+</body>
+</html>
